@@ -178,81 +178,78 @@ configure_docker_compatible() {
 }
 
 configure_full() {
-    # Start from the mechanical maximum, then remove options that cannot be
-    # shipped reliably in a general-purpose static musl binary.
+    # allyesconfig is a starting point, not a compatibility guarantee. The
+    # exclusions below include dependencies, release policy and command semantics;
+    # not every n is a static-musl limitation. See docs/profiles/full-options.md.
     make allyesconfig >/dev/null
 
-    for symbol in \
-        EXTRA_COMPAT \
-        PAM \
-        FEATURE_UTMP \
-        FEATURE_WTMP \
-        INSTALL_NO_USR \
-        SELINUX \
-        FEATURE_CLEAN_UP \
-        NOMMU \
-        DEBUG \
-        DEBUG_PESSIMIZE \
-        DEBUG_SANITIZE \
-        UNIT_TEST \
-        WERROR \
-        WARN_SIMPLE_MSG \
-        LOCALE_SUPPORT \
-        UNICODE_USING_LOCALE \
-        FEATURE_TAR_SELINUX \
-        WHO \
-        W \
-        USERS \
-        FEATURE_VI_REGEX_SEARCH \
-        FEATURE_FIND_CONTEXT \
-        LAST \
-        FEATURE_LAST_FANCY \
-        FEATURE_MOUNT_NFS \
-        WALL \
-        BBCONFIG \
-        FEATURE_COMPRESS_BBCONFIG \
-        RUNLEVEL \
-        FEATURE_INETD_RPC \
-        FEATURE_UPTIME_UTMP_SUPPORT \
-        CHCON \
-        GETENFORCE \
-        GETSEBOOL \
-        LOAD_POLICY \
-        MATCHPATHCON \
-        RUNCON \
-        SELINUXENABLED \
-        SESTATUS \
-        SETENFORCE \
-        SETFILES \
-        FEATURE_SETFILES_CHECK_OPTION \
-        RESTORECON \
-        SETSEBOOL \
-        SH_IS_HUSH \
-        BASH_IS_ASH \
-        BASH_IS_HUSH \
-        ASH_BASH_SOURCE_CURDIR \
-        HUSH_BASH_SOURCE_CURDIR \
-        HUSH_MEMLEAK \
-        FEATURE_PREFER_APPLETS \
-        FEATURE_ETC_SERVICES \
-        FEATURE_USE_BSS_TAIL \
-        TFTP_DEBUG \
-        FEDORA_COMPAT \
-        DEVFSD \
-        DEVFSD_MODLOAD \
-        DEVFSD_FG_NP \
-        DEVFSD_VERBOSE \
-        FEATURE_DEVFS \
-        FEATURE_INIT_COREDUMPS \
-        FEATURE_WATCHDOG_OPEN_TWICE \
-        FEATURE_SH_NOFORK \
-        FEATURE_SH_STANDALONE \
-        LOGIN_SESSION_AS_CHILD \
-        FEATURE_TLS_SHA1 \
-        NUKE
-    do
-        set_bool "$symbol" n
-    done
+    set_bool EXTRA_COMPAT n                  # Omit larger GNU corner-case compatibility; a profile tradeoff.
+    set_bool PAM n                           # No external static PAM stack; use the password database.
+    set_bool FEATURE_UTMP n                  # No libc utmp session accounting in this musl profile.
+    set_bool FEATURE_WTMP n                  # Login history depends on the excluded utmp accounting.
+    set_bool INSTALL_NO_USR n                # Preserve normal /usr/bin and /usr/sbin applet install paths.
+    set_bool SELINUX n                       # No external static libselinux/policy stack in the build.
+    set_bool FEATURE_CLEAN_UP n              # Exit-only cleanup is for leak diagnostics; the OS reclaims it.
+    set_bool NOMMU n                         # Do not force NOMMU; keep upstream architecture detection.
+    set_bool DEBUG n                         # Release binaries do not need development debug information.
+    set_bool DEBUG_PESSIMIZE n               # Keep compiler optimization instead of DEBUG's -O0 mode.
+    set_bool DEBUG_SANITIZE n                # No sanitizer runtime/instrumentation in release binaries.
+    set_bool UNIT_TEST n                     # Do not embed the unit-test applet in the released binary.
+    set_bool WERROR n                        # Upstream warning drift must not alone fail cross-toolchain builds.
+    set_bool WARN_SIMPLE_MSG n               # BusyBox developer API/style warnings, not a runtime capability.
+    set_bool LOCALE_SUPPORT n                # Keep the profile independent of installed locale databases.
+    set_bool UNICODE_USING_LOCALE n          # Use enabled internal Unicode tables instead of libc locale data.
+    set_bool FEATURE_TAR_SELINUX n           # SELinux label extraction requires the excluded SELinux support.
+    set_bool WHO n                          # Depends on FEATURE_UTMP; no current-session accounting source.
+    set_bool W n                            # Depends on FEATURE_UTMP; no current-session accounting source.
+    set_bool USERS n                        # Depends on FEATURE_UTMP; no current-session accounting source.
+    set_bool FEATURE_VI_REGEX_SEARCH n       # vi uses GNU re_compile_pattern/re_search, unavailable in musl.
+    set_bool FEATURE_FIND_CONTEXT n          # find -context depends on the excluded SELinux support.
+    set_bool LAST n                         # Depends on FEATURE_WTMP; no login-history accounting source.
+    set_bool FEATURE_LAST_FANCY n            # Extra last output has no consumer when LAST is disabled.
+    set_bool FEATURE_MOUNT_NFS n             # Pre-2.6.23 NFS mount/RPC path only; modern NFS mounts remain.
+    set_bool WALL n                         # Depends on FEATURE_UTMP to enumerate logged-in terminals.
+    set_bool BBCONFIG n                     # Ship .config as release metadata, not an embedded duplicate.
+    set_bool FEATURE_COMPRESS_BBCONFIG n     # No embedded bbconfig data exists to compress.
+    set_bool RUNLEVEL n                     # SysV runlevel reads utmp, which this profile does not maintain.
+    set_bool FEATURE_INETD_RPC n             # No legacy Sun RPC libc stack for inetd RPC registrations.
+    set_bool FEATURE_UPTIME_UTMP_SUPPORT n   # Omit uptime's logged-in-user count; ordinary uptime remains.
+    set_bool CHCON n                        # Changes SELinux context; requires the excluded SELinux stack.
+    set_bool GETENFORCE n                    # Queries SELinux enforcement; requires the excluded stack.
+    set_bool GETSEBOOL n                     # Queries SELinux booleans; requires the excluded stack.
+    set_bool LOAD_POLICY n                   # Loads SELinux policy; requires the excluded stack.
+    set_bool MATCHPATHCON n                  # Looks up SELinux file contexts; requires the excluded stack.
+    set_bool RUNCON n                        # Runs under a SELinux context; requires the excluded stack.
+    set_bool SELINUXENABLED n                # Tests SELinux availability; requires the excluded stack.
+    set_bool SESTATUS n                      # Reports SELinux status; requires the excluded stack.
+    set_bool SETENFORCE n                    # Changes SELinux enforcement; requires the excluded stack.
+    set_bool SETFILES n                      # Relabels SELinux files; requires the excluded stack.
+    set_bool FEATURE_SETFILES_CHECK_OPTION n # setfiles -c also requires libsepol; SETFILES is disabled.
+    set_bool RESTORECON n                    # Restores SELinux labels; requires the excluded stack.
+    set_bool SETSEBOOL n                     # Changes SELinux booleans; requires the excluded stack.
+    set_bool SH_IS_HUSH n                    # sh selects Ash; Hush remains separately callable as hush.
+    set_bool BASH_IS_ASH n                   # Do not expose Ash under the misleading bash command name.
+    set_bool BASH_IS_HUSH n                  # Do not expose Hush under the misleading bash command name.
+    set_bool ASH_BASH_SOURCE_CURDIR n        # No implicit current-directory fallback after source's PATH search.
+    set_bool HUSH_BASH_SOURCE_CURDIR n       # Same source lookup policy for Hush.
+    set_bool HUSH_MEMLEAK n                  # Omit Hush's developer-only memleak builtin.
+    set_bool FEATURE_PREFER_APPLETS n        # exec/find/xargs must honor independent commands earlier in PATH.
+    set_bool FEATURE_ETC_SERVICES n          # Standard ports must work without /etc/services; named ports still look up.
+    set_bool FEATURE_USE_BSS_TAIL n          # Avoid layout-dependent buffer sizes and a possible second build pass.
+    set_bool TFTP_DEBUG n                    # Omit packet-debug output; normal TFTP tools remain enabled.
+    set_bool FEDORA_COMPAT n                 # Do not impose Fedora-specific uname -p/-i results on other systems.
+    set_bool DEVFSD n                        # Obsolete devfs daemon; supported Linux systems can use mdev.
+    set_bool DEVFSD_MODLOAD n                # devfsd-only module-loading extension; parent daemon is excluded.
+    set_bool DEVFSD_FG_NP n                  # devfsd-only foreground/parse switches; parent daemon is excluded.
+    set_bool DEVFSD_VERBOSE n                # devfsd-only logging; parent daemon is excluded.
+    set_bool FEATURE_DEVFS n                 # Keep modern /dev names rather than obsolete devfs naming.
+    set_bool FEATURE_INIT_COREDUMPS n        # No init opt-in to unlimited child core dumps in the release profile.
+    set_bool FEATURE_WATCHDOG_OPEN_TWICE n   # Driver-specific workaround, not a general watchdog requirement.
+    set_bool FEATURE_SH_NOFORK n             # Avoid direct applet execution bypassing external command lookup.
+    set_bool FEATURE_SH_STANDALONE n         # Shell external commands resolve through PATH, not built-in applets.
+    set_bool LOGIN_SESSION_AS_CHILD n        # No PAM/utmp session cleanup requiring login to retain a parent.
+    set_bool FEATURE_TLS_SHA1 n              # Exclude legacy TLS SHA1 cipher suites; SHA1 checksum tools remain.
+    set_bool NUKE n                          # Upstream's accidentally destructive alias for rm -rf.
 
     set_number LAST_SUPPORTED_WCHAR 0
     for symbol in \
