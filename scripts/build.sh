@@ -53,8 +53,12 @@ do
     rm -f "$stale_artifact"
 done
 
-curl --fail --location --retry 5 --retry-all-errors \
-    --output "$source_archive" "$BUSYBOX_SOURCE_URL"
+if [ -n "${BUSYBOX_SOURCE_ARCHIVE:-}" ]; then
+    cp "$BUSYBOX_SOURCE_ARCHIVE" "$source_archive"
+else
+    curl --fail --location --retry 5 --retry-all-errors \
+        --output "$source_archive" "$BUSYBOX_SOURCE_URL"
+fi
 
 printf '%s  %s\n' "$BUSYBOX_SHA256" "$source_archive" | sha256sum -c -
 
