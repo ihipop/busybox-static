@@ -60,6 +60,8 @@ with the static release model are disabled. The public profile also excludes:
 - standalone shell applet lookup, applet-preference, and no-fork execution
   paths, so external commands follow `PATH`;
 - non-standard current-directory fallback for `source` in Ash and Hush;
+- `/etc/services` lookup for well-known ports, so standard protocols do not
+  require a services database;
 - TFTP packet debugging, init core-dump debugging, and the watchdog
   open-twice driver workaround;
 - Fedora-specific `uname` behavior and deprecated SHA-1 TLS cipher support;

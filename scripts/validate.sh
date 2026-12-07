@@ -114,6 +114,7 @@ case "$profile" in
             DEVFSD \
             FEATURE_DEVFS \
             FEATURE_PREFER_APPLETS \
+            FEATURE_ETC_SERVICES \
             ASH_BASH_SOURCE_CURDIR \
             HUSH_BASH_SOURCE_CURDIR \
             TFTP_DEBUG \
@@ -143,6 +144,18 @@ case "$profile" in
             exit 1
         fi
         "$repo_dir/scripts/check-shell-path.sh" "$binary"
+        mkdir "$validation_tmp/rootfs"
+        cp "$binary" "$validation_tmp/rootfs/busybox"
+        if chroot "$validation_tmp/rootfs" /busybox wget -q -T 1 -O - \
+            http://127.0.0.1:9/ >"$validation_tmp/wget.out" 2>"$validation_tmp/wget.err"; then
+            echo "wget unexpectedly connected to the unused loopback port" >&2
+            exit 1
+        fi
+        grep -q "can't connect to remote host" "$validation_tmp/wget.err"
+        if grep -q 'bad port' "$validation_tmp/wget.err"; then
+            cat "$validation_tmp/wget.err" >&2
+            exit 1
+        fi
         ;;
     *)
         echo "unknown validation profile: $profile" >&2

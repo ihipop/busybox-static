@@ -230,6 +230,7 @@ configure_full() {
         HUSH_BASH_SOURCE_CURDIR \
         HUSH_MEMLEAK \
         FEATURE_PREFER_APPLETS \
+        FEATURE_ETC_SERVICES \
         FEATURE_USE_BSS_TAIL \
         TFTP_DEBUG \
         FEDORA_COMPAT \

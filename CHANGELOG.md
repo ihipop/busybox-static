@@ -14,6 +14,9 @@ BusyBox source remains 1.36.1 with the same pinned source archive and patches.
 
 ### Fixed
 
+- Rebuilt on 2026-12-07 with Full's `FEATURE_ETC_SERVICES` disabled. HTTP and
+  other well-known protocol ports now work without `/etc/services`, including
+  URLs with an explicit port. Docker-compatible keeps its upstream configuration.
 - Full's `sh`, `ash`, and `hush` now honor `PATH` for external commands. Disable
   `FEATURE_SH_STANDALONE`, so an independent executable such as `ip` placed first
   in `PATH` takes precedence over the BusyBox applet. Shell builtins keep their
